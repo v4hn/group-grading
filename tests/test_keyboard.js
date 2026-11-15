@@ -1,0 +1,91 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+function setup() {
+  const elements = new Map();
+  const listeners = [];
+  let focused = null;
+  const element = (selector) => {
+    if (!elements.has(selector)) {
+      elements.set(selector, {
+        hidden: selector === "#tab-overview",
+        open: false,
+        classList: { toggle() {}, add() {}, remove() {} },
+        addEventListener() {},
+        focus() { focused = selector; },
+      });
+    }
+    return elements.get(selector);
+  };
+  const document = {
+    body: element("body"),
+    querySelector: element,
+    querySelectorAll: () => [],
+    addEventListener(type, listener) {
+      if (type === "keydown") listeners.push(listener);
+    },
+  };
+  const source = fs.readFileSync(path.join(__dirname, "../group_grading/static/app.js"), "utf8");
+  vm.runInNewContext(source, {
+    document,
+    window: { addEventListener() {} },
+    localStorage: { getItem: () => null },
+    FormData: class FormData {},
+    fetch: () => new Promise(() => {}),
+  });
+  return {
+    element,
+    get focused() { return focused; },
+    keydown(key, options = {}) {
+      const { editable = "", ...props } = options;
+      const event = {
+        key,
+        target: { closest: (selector) => selector.split(", ").includes(editable) },
+        defaultPrevented: false,
+        preventDefault() { this.defaultPrevented = true; },
+        ...props,
+      };
+      for (const listener of listeners) listener(event);
+      return event;
+    },
+  };
+}
+
+test("typing from a button focuses student search without cancelling the character", () => {
+  for (const key of ["a", "A", "1", "-"]) {
+    const app = setup();
+    const event = app.keydown(key, { shiftKey: key === "A" });
+    assert.equal(app.focused, "#student-search");
+    assert.equal(event.defaultPrevented, false);
+  }
+});
+
+test("space, shortcuts, composition and editable controls retain their behavior", () => {
+  for (const [key, options] of [
+    [" ", {}], ["Enter", {}], ["a", { ctrlKey: true }], ["a", { metaKey: true }],
+    ["a", { altKey: true }], ["a", { isComposing: true }],
+    ["a", { defaultPrevented: true }], ...["input", "textarea", "select", "[contenteditable]"]
+      .map((editable) => ["a", { editable }]),
+  ]) {
+    const app = setup();
+    app.keydown(key, options);
+    assert.equal(app.focused, null, `${key} ${JSON.stringify(options)}`);
+  }
+});
+
+test("the shortcut is inactive outside submissions and while the report is open", () => {
+  const hidden = setup();
+  hidden.element("#tab-submissions").hidden = true;
+  hidden.keydown("a");
+  assert.equal(hidden.focused, null);
+
+  const dialog = setup();
+  dialog.element("#report-dialog").open = true;
+  dialog.keydown("a");
+  assert.equal(dialog.focused, null);
+});

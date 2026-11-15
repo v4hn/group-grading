@@ -253,6 +253,12 @@ $("#student-search").addEventListener("keydown", (e) => {
   e.target.value = "";
   addToGroup(matches[0].id);
 });
+document.addEventListener("keydown", (e) => {
+  if ($("#tab-submissions").hidden || $("#report-dialog").open || e.defaultPrevented || e.isComposing ||
+      e.key.length !== 1 || e.key === " " || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest("input, textarea, select, [contenteditable]")) return;
+  $("#student-search").focus();
+});
 $("#student-sort").addEventListener("click", (e) => {
   if (!e.target.dataset.sort) return;
   studentSort = e.target.dataset.sort;
