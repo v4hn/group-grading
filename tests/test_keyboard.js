@@ -18,12 +18,14 @@ function setup() {
         classList: { toggle() {}, add() {}, remove() {} },
         addEventListener() {},
         focus() { focused = selector; },
+        blur() { if (focused === selector) focused = null; },
       });
     }
     return elements.get(selector);
   };
   const document = {
     body: element("body"),
+    get activeElement() { return focused === null ? null : element(focused); },
     querySelector: element,
     querySelectorAll: () => [],
     addEventListener(type, listener) {
@@ -31,16 +33,18 @@ function setup() {
     },
   };
   const source = fs.readFileSync(path.join(__dirname, "../group_grading/static/app.js"), "utf8");
-  vm.runInNewContext(source, {
+  const context = {
     document,
     window: { addEventListener() {} },
     localStorage: { getItem: () => null },
     FormData: class FormData {},
     fetch: () => new Promise(() => {}),
-  });
+  };
+  vm.runInNewContext(source, context);
   return {
     element,
     get focused() { return focused; },
+    showTab(name) { context.showTab(name); },
     keydown(key, options = {}) {
       const { editable = "", ...props } = options;
       const event = {
@@ -55,6 +59,15 @@ function setup() {
     },
   };
 }
+
+test("switching tabs clears focus from the previous control", () => {
+  for (const selector of ['[data-tab="grading"]', "#grade-submission"]) {
+    const app = setup();
+    app.element(selector).focus();
+    app.showTab("overview");
+    assert.equal(app.focused, null, selector);
+  }
+});
 
 test("typing from a button focuses student search without cancelling the character", () => {
   for (const key of ["a", "A", "1", "-"]) {

@@ -59,6 +59,7 @@ async function loadSubmissions() {
 // ---------------------------------------------------------------- tabs
 
 function showTab(name) {
+  document.activeElement?.blur();
   for (const b of document.querySelectorAll("#tabs button")) b.classList.toggle("active", b.dataset.tab === name);
   for (const t of document.querySelectorAll(".tab")) t.hidden = t.id !== `tab-${name}`;
   if (name === "submissions") renderSubmissionsTab();
