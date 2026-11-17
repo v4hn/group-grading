@@ -66,6 +66,16 @@ table.data tr:hover td { background: var(--row-hover); }
 table.data td.selected-for-grading, table.data tr:hover td.selected-for-grading { background: var(--selected); }
 table.data td.group-hover:not(.selected-for-grading), table.data tr:hover td.group-hover:not(.selected-for-grading) { background: var(--group-hover); }
 
+.chart-scroll { overflow-x: auto; }
+.chart-scroll svg { display: block; width: 100%; min-width: 520px; max-width: 1100px; }
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+.chart-axis { stroke: var(--muted); stroke-width: 1; }
+.chart-label { fill: var(--muted); font-size: 13px; }
+.chart-bar { fill: var(--accent); opacity: .7; }
+.chart-point { fill: var(--warn); stroke: var(--surface); stroke-width: 1; cursor: pointer; }
+.chart-point:hover, .chart-point:focus { stroke: var(--text); stroke-width: 2; outline: none; }
+.chart-tooltip { position: fixed; z-index: 20; max-width: min(320px, 90vw); padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); box-shadow: 0 2px 8px #0003; pointer-events: none; overflow-wrap: anywhere; }
+
 .task-card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; margin-bottom: 12px; }
 .task-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .task-head h3 { margin: 0; flex: 1; font-size: 15px; }
@@ -95,3 +105,10 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 .night .cm-quote, .night .cm-comment { color: #9aa3b2; }
 .night .cm-string, .night .cm-code { color: #9ece6a; }
 .night .cm-meta { color: #e0af68; }
+
+@media (max-width: 700px) {
+	header { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+	header nav { order: 2; display: flex; width: 100%; overflow-x: auto; }
+	header nav button { white-space: nowrap; }
+	main { padding: 12px; }
+}

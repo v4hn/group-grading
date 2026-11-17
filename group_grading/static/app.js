@@ -65,6 +65,7 @@ function showTab(name) {
   if (name === "submissions") renderSubmissionsTab();
   if (name === "grading") guard(renderGradingTab)();
   if (name === "overview") guard(loadOverview)();
+  if (name === "statistics") guard(loadStatistics)();
 }
 
 document.querySelectorAll("#tabs button").forEach((b) =>
@@ -618,6 +619,107 @@ document.addEventListener("keydown", (e) => {
 });
 $("#export-csv").addEventListener("click", () => { location.href = "/api/overview.csv"; });
 $("#download-all").addEventListener("click", () => { location.href = "/api/bundle-all.zip"; });
+
+// ---------------------------------------------------------------- statistics tab
+
+const T = { data: null };
+
+async function loadStatistics() {
+  $("#statistics-chart").replaceChildren(h("p", { class: "hint" }, "Loading statistics..."));
+  T.data = await api("GET", "/api/statistics");
+  const select = $("#statistics-selection");
+  const previous = select.value;
+  select.replaceChildren(
+    h("option", { value: "" }, "All students"),
+    ...T.data.assignments.map((assignment) => h("option", { value: assignment.name }, assignment.name))
+  );
+  select.value = T.data.assignments.some((assignment) => assignment.name === previous) ? previous : "";
+  renderStatistics();
+}
+
+function renderStatistics() {
+  const selected = $("#statistics-selection").value;
+  const assignment = T.data.assignments.find((item) => item.name === selected);
+  const points = assignment
+    ? T.data.submissions.filter((submission) => submission.assignment === selected)
+      .map((submission) => ({ value: submission.points, label: submission.id }))
+    : T.data.rows.map((row) => ({ value: row.total, label: `${fullName(row.student)} (${row.student.id})` }));
+  const subject = assignment ? "submission" : "student";
+  $("#statistics-count").textContent = `${points.length} ${subject}${points.length === 1 ? "" : "s"}`;
+  const host = $("#statistics-chart");
+  if (!points.length) {
+    host.replaceChildren(h("p", { class: "hint" }, assignment ? "No graded submissions yet." : "No students yet."));
+    return;
+  }
+
+  const width = 900, left = 58, right = 24, top = 24, bottom = 220;
+  const plotWidth = width - left - right;
+  const maximum = Math.max(assignment ? assignment.max : T.data.max, ...points.map((point) => point.value), 1);
+  const binCount = Math.min(20, Math.max(1, Math.ceil(Math.sqrt(points.length))));
+  const bins = Array(binCount).fill(0);
+  for (const point of points) bins[Math.min(binCount - 1, Math.floor(point.value / maximum * binCount))]++;
+  const maxCount = Math.max(...bins);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", `0 0 ${width} 300`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `Point distribution: ${assignment ? assignment.name : "all students"}`);
+  const node = (tag, attrs, text) => {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+    if (text != null) element.textContent = text;
+    svg.append(element);
+    return element;
+  };
+  node("text", { x: left, y: 15, class: "chart-label" }, "Count");
+  const countTicks = Math.min(maxCount, 4);
+  for (let tick = 0; tick <= countTicks; tick++) {
+    const count = Math.round(maxCount * tick / countTicks);
+    const y = bottom - count / maxCount * (bottom - top);
+    node("line", { x1: left, x2: width - right, y1: y, y2: y, class: "chart-grid" });
+    node("text", { x: left - 10, y: y + 4, "text-anchor": "end", class: "chart-label" }, String(count));
+  }
+  bins.forEach((count, index) => {
+    const binWidth = plotWidth / binCount;
+    const height = count / maxCount * (bottom - top);
+    const bar = node("rect", { x: left + index * binWidth + 1, y: bottom - height, width: Math.max(0, binWidth - 2), height, class: "chart-bar" });
+    const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    title.textContent = `${count} ${assignment ? "submissions" : "students"}`;
+    bar.append(title);
+  });
+
+  const lanes = [];
+  const stripTop = bottom + 30;
+  const tooltip = h("div", { class: "chart-tooltip", hidden: true, role: "tooltip" });
+  const showTooltip = (point, circle) => {
+    tooltip.textContent = `${point.label}: ${point.value} points`;
+    tooltip.hidden = false;
+    const bounds = circle.getBoundingClientRect();
+    tooltip.style.left = `${Math.max(8, Math.min(window.innerWidth - tooltip.offsetWidth - 8, bounds.left + bounds.width / 2 - tooltip.offsetWidth / 2))}px`;
+    tooltip.style.top = `${Math.max(8, bounds.top - tooltip.offsetHeight - 8)}px`;
+  };
+  for (const point of [...points].sort((a, b) => a.value - b.value)) {
+    const x = left + point.value / maximum * plotWidth;
+    let lane = lanes.findIndex((lastX) => x - lastX >= 10);
+    if (lane === -1) { lane = lanes.length; lanes.push(x); } else lanes[lane] = x;
+    const circle = node("circle", { cx: x, cy: stripTop + lane * 10, r: 4, class: "chart-point", tabindex: 0, "aria-label": `${point.label}: ${point.value} points` });
+    circle.addEventListener("mouseenter", () => showTooltip(point, circle));
+    circle.addEventListener("mouseleave", () => { tooltip.hidden = true; });
+    circle.addEventListener("focus", () => showTooltip(point, circle));
+    circle.addEventListener("blur", () => { tooltip.hidden = true; });
+  }
+  const axisY = stripTop + Math.max(1, lanes.length) * 10 + 12;
+  node("line", { x1: left, x2: width - right, y1: axisY, y2: axisY, class: "chart-axis" });
+  for (let tick = 0; tick <= 5; tick++) {
+    const x = left + tick * plotWidth / 5;
+    node("line", { x1: x, x2: x, y1: axisY, y2: axisY + 5, class: "chart-axis" });
+    node("text", { x, y: axisY + 20, "text-anchor": "middle", class: "chart-label" }, String(Number((maximum * tick / 5).toPrecision(4))));
+  }
+  node("text", { x: width / 2, y: axisY + 42, "text-anchor": "middle", class: "chart-label" }, "Points");
+  svg.setAttribute("viewBox", `0 0 ${width} ${axisY + 55}`);
+  host.replaceChildren(h("div", { class: "chart-scroll" }, svg), tooltip);
+}
+
+$("#statistics-selection").addEventListener("change", () => T.data && renderStatistics());
 
 async function openReport(student, submissionId = null) {
   const sid = encodeURIComponent(student.id);

@@ -134,6 +134,28 @@ def test_overview_uses_overrides(client):
     assert rows["3"]["assignments"] == {} and rows["3"]["percent"] == 0 and rows["3"]["max"] == 35
 
 
+def test_statistics_uses_weighted_group_scores_and_student_totals(client, course_dir):
+    (course_dir / "tasks.yaml").write_text(
+        "a1:\n  T1: 10\n  T2:\n    Points: 5\n    Weight: 3\na2:\n  X: 20\n", encoding="utf-8"
+    )
+    sub = make_sub(client)
+    grade(client, sub["id"])
+    zero = make_sub(client, students=("3",))
+    client.put(f"/api/submissions/{zero['id']}/grades", json={"grades": {"T1": {"points": 0}}})
+    make_sub(client, students=("4",))
+
+    data = client.get("/api/statistics").json()
+    assert data["max"] == 45
+    assert data["submissions"] == [
+        {"id": sub["id"], "assignment": "a1", "points": 23},
+        {"id": zero["id"], "assignment": "a1", "points": 0},
+    ]
+    rows = {row["student"]["id"]: row for row in data["rows"]}
+    assert rows["1"]["total"] == 23
+    assert rows["2"]["total"] == 21
+    assert rows["4"]["total"] == 0
+
+
 def test_ungraded_submission_has_no_points(client):
     make_sub(client)
     row = next(r for r in client.get("/api/overview").json()["rows"] if r["student"]["id"] == "1")

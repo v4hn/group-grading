@@ -72,6 +72,23 @@ def student_results(course: Course, student_id: str) -> list[dict[str, Any]]:
     ]
 
 
+def statistics(course: Course) -> dict[str, Any]:
+    data = overview(course)
+    tasks = course.tasks()
+    weights = course.weights()
+    data["submissions"] = []
+    for submission in course.list_submissions():
+        assignment = submission["assignment"]
+        result = student_result(
+            {**submission, "overrides": {}}, "", tasks.get(assignment, {}), weights.get(assignment)
+        )
+        if result["graded"]:
+            data["submissions"].append({
+                "id": submission["id"], "assignment": assignment, "points": result["total"]
+            })
+    return data
+
+
 def overview(course: Course) -> dict[str, Any]:
     tasks = course.tasks()
     weights = course.weights()

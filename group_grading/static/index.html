@@ -15,6 +15,7 @@
       <button data-tab="submissions" class="active" tabindex="-1">Submissions</button>
       <button data-tab="grading" tabindex="-1">Grading</button>
       <button data-tab="overview" tabindex="-1">Overview</button>
+      <button data-tab="statistics" tabindex="-1">Statistics</button>
     </nav>
     <button id="night-toggle" tabindex="-1"></button>
     <span id="status"></span>
@@ -79,6 +80,14 @@
         <button id="download-all">Download all ZIPs</button>
       </div>
       <table id="overview-table" class="data"></table>
+    </section>
+
+    <section id="tab-statistics" class="tab" hidden>
+      <div class="toolbar">
+        <label>Distribution <select id="statistics-selection"></select></label>
+        <span id="statistics-count" class="hint"></span>
+      </div>
+      <div id="statistics-chart" aria-live="polite"></div>
     </section>
   </main>
 

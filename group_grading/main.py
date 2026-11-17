@@ -105,6 +105,10 @@ def create_app(course_dir: str | os.PathLike[str]) -> FastAPI:
     def overview():
         return scoring.overview(course)
 
+    @app.get("/api/statistics")
+    def statistics():
+        return scoring.statistics(course)
+
     @app.get("/api/overview.csv")
     def overview_csv():
         text = reports.overview_csv(scoring.overview(course))
