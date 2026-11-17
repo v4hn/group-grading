@@ -554,9 +554,13 @@ function highlightOverviewGroup(submissionId, active) {
 function renderOverview() {
   const { assignments, rows } = O.data;
   const q = $("#overview-filter").value.trim().toLowerCase();
+  const terms = q.split(/\s+/).filter(Boolean);
   const selectedId = G.selectedId;
   const visible = rows
-    .filter((r) => !q || `${r.student.name} ${r.student.first_name} ${r.student.id}`.toLowerCase().includes(q))
+    .filter((r) => {
+      const searchable = `${r.student.name} ${r.student.first_name} ${r.student.id}`.toLowerCase();
+      return terms.every((term) => searchable.includes(term));
+    })
     .sort((a, b) => {
       const rx = sortRank(a, O.sortKey), ry = sortRank(b, O.sortKey);
       if (rx !== ry) return rx - ry;
