@@ -142,18 +142,22 @@ def test_statistics_uses_weighted_group_scores_and_student_totals(client, course
     grade(client, sub["id"])
     zero = make_sub(client, students=("3",))
     client.put(f"/api/submissions/{zero['id']}/grades", json={"grades": {"T1": {"points": 0}}})
-    make_sub(client, students=("4",))
+    untouched = make_sub(client, students=("4",))
 
     data = client.get("/api/statistics").json()
     assert data["max"] == 45
     assert data["submissions"] == [
-        {"id": sub["id"], "assignment": "a1", "points": 23},
-        {"id": zero["id"], "assignment": "a1", "points": 0},
+        {"id": sub["id"], "assignment": "a1", "points": 23, "complete": True},
+        {"id": zero["id"], "assignment": "a1", "points": 0, "complete": False},
+        {"id": untouched["id"], "assignment": "a1", "points": 0, "complete": False},
     ]
     rows = {row["student"]["id"]: row for row in data["rows"]}
     assert rows["1"]["total"] == 23
     assert rows["2"]["total"] == 21
     assert rows["4"]["total"] == 0
+    assert rows["1"]["complete"] is True
+    assert rows["3"]["complete"] is False
+    assert rows["4"]["complete"] is False
 
 
 def test_ungraded_submission_has_no_points(client):

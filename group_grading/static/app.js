@@ -655,13 +655,13 @@ function renderStatistics() {
   const assignment = T.data.assignments.find((item) => item.name === selected);
   const points = assignment
     ? T.data.submissions.filter((submission) => submission.assignment === selected)
-      .map((submission) => ({ value: submission.points, label: submission.id, submissionId: submission.id }))
-    : T.data.rows.map((row) => ({ value: row.total, label: `${fullName(row.student)} (${row.student.id})`, student: row.student }));
+      .map((submission) => ({ value: submission.points, complete: submission.complete, label: submission.id, submissionId: submission.id }))
+    : T.data.rows.map((row) => ({ value: row.total, complete: row.complete, label: `${fullName(row.student)} (${row.student.id})`, student: row.student }));
   const subject = assignment ? "submission" : "student";
   $("#statistics-count").textContent = `${points.length} ${subject}${points.length === 1 ? "" : "s"}`;
   const host = $("#statistics-chart");
   if (!points.length) {
-    host.replaceChildren(h("p", { class: "hint" }, assignment ? "No graded submissions yet." : "No students yet."));
+    host.replaceChildren(h("p", { class: "hint" }, assignment ? "No submissions yet." : "No students yet."));
     return;
   }
 
@@ -714,7 +714,7 @@ function renderStatistics() {
     const x = left + point.value / maximum * plotWidth;
     let lane = lanes.findIndex((lastX) => x - lastX >= 10);
     if (lane === -1) { lane = lanes.length; lanes.push(x); } else lanes[lane] = x;
-    const circle = node("circle", { cx: x, cy: stripTop + lane * 10, r: 4, class: "chart-point", tabindex: 0, role: "button", "aria-label": `${point.label}: ${point.value} points` });
+    const circle = node("circle", { cx: x, cy: stripTop + lane * 10, r: 4, class: point.complete ? "chart-point" : "chart-point incomplete", tabindex: 0, role: "button", "aria-label": `${point.label}: ${point.value} points` });
     const activate = () => {
       if (assignment) guard(() => openGrading(point.submissionId))();
       else {

@@ -56,11 +56,11 @@ const data = {
   max: 20,
   assignments: [{ name: "A1", max: 10 }, { name: "A2", max: 10 }],
   rows: [
-    { student: { id: "1", first_name: "Anna", name: "Miller" }, total: 15 },
-    { student: { id: "2", first_name: "Ben", name: "Smith" }, total: 15 },
-    { student: { id: "3", first_name: "Clara", name: "Jones" }, total: 0 },
+    { student: { id: "1", first_name: "Anna", name: "Miller" }, total: 15, complete: true },
+    { student: { id: "2", first_name: "Ben", name: "Smith" }, total: 15, complete: true },
+    { student: { id: "3", first_name: "Clara", name: "Jones" }, total: 0, complete: false },
   ],
-  submissions: [{ id: "A1-001", assignment: "A1", points: 12 }],
+  submissions: [{ id: "A1-001", assignment: "A1", points: 12, complete: true }],
 };
 
 function selectCategory(app, name) {
@@ -105,7 +105,27 @@ test("assignment distribution uses submission scores, includes bonus points and 
   assert.equal(host.children[1].textContent, "A1-001: 12 points");
 
   selectCategory(app, "A2");
-  assert.equal(host.children[0].children[0], "No graded submissions yet.");
+  assert.equal(host.children[0].children[0], "No submissions yet.");
+});
+
+test("incomplete submissions remain in the plot and incomplete dots are faint", () => {
+  const app = setup({
+    ...data,
+    submissions: [
+      ...data.submissions,
+      { id: "A1-002", assignment: "A1", points: 0, complete: false },
+    ],
+  });
+  selectCategory(app, "A1");
+  const circles = app.element("#statistics-chart").children[0].children[0].children.filter((child) => child.tag === "circle");
+  assert.equal(app.element("#statistics-count").textContent, "2 submissions");
+  assert.equal(circles.length, 2);
+  assert.equal(circles.find((circle) => circle.attributes["aria-label"].startsWith("A1-002:")).attributes.class, "chart-point incomplete");
+
+  const studentApp = setup(data);
+  studentApp.render();
+  const studentCircles = studentApp.element("#statistics-chart").children[0].children[0].children.filter((child) => child.tag === "circle");
+  assert.equal(studentCircles.find((circle) => circle.attributes["aria-label"].startsWith("Clara Jones (3):")).attributes.class, "chart-point incomplete");
 });
 
 test("clicking statistic points opens grading or a filtered student overview", () => {

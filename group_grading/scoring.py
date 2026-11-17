@@ -76,16 +76,31 @@ def statistics(course: Course) -> dict[str, Any]:
     data = overview(course)
     tasks = course.tasks()
     weights = course.weights()
-    data["submissions"] = []
-    for submission in course.list_submissions():
+    submissions = course.list_submissions()
+
+    def fully_graded(submission: dict[str, Any], student_id: str) -> bool:
         assignment = submission["assignment"]
+        assignment_tasks = tasks.get(assignment, {})
+        result = student_result(submission, student_id, assignment_tasks, weights.get(assignment))
+        return bool(assignment_tasks) and all(task["points"] is not None for task in result["tasks"])
+
+    data["submissions"] = []
+    for submission in submissions:
+        assignment = submission["assignment"]
+        assignment_tasks = tasks.get(assignment, {})
         result = student_result(
-            {**submission, "overrides": {}}, "", tasks.get(assignment, {}), weights.get(assignment)
+            {**submission, "overrides": {}}, "", assignment_tasks, weights.get(assignment)
         )
-        if result["graded"]:
-            data["submissions"].append({
-                "id": submission["id"], "assignment": assignment, "points": result["total"]
-            })
+        complete = bool(assignment_tasks) and all(task["points"] is not None for task in result["tasks"])
+        data["submissions"].append({
+            "id": submission["id"], "assignment": assignment, "points": result["total"], "complete": complete
+        })
+    for row in data["rows"]:
+        student_id = row["student"]["id"]
+        student_submissions = [submission for submission in submissions if student_id in submission["students"]]
+        row["complete"] = bool(student_submissions) and all(
+            fully_graded(submission, student_id) for submission in student_submissions
+        )
     return data
 
 
