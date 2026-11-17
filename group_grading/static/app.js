@@ -626,23 +626,28 @@ $("#download-all").addEventListener("click", () => { location.href = "/api/bundl
 
 // ---------------------------------------------------------------- statistics tab
 
-const T = { data: null };
+const T = { data: null, selected: "" };
 
 async function loadStatistics() {
   $("#statistics-chart").replaceChildren(h("p", { class: "hint" }, "Loading statistics..."));
   T.data = await api("GET", "/api/statistics");
-  const select = $("#statistics-selection");
-  const previous = select.value;
-  select.replaceChildren(
-    h("option", { value: "" }, "All students"),
-    ...T.data.assignments.map((assignment) => h("option", { value: assignment.name }, assignment.name))
-  );
-  select.value = T.data.assignments.some((assignment) => assignment.name === previous) ? previous : "";
+  if (!T.data.assignments.some((assignment) => assignment.name === T.selected)) T.selected = "";
   renderStatistics();
 }
 
 function renderStatistics() {
-  const selected = $("#statistics-selection").value;
+  const selected = T.selected;
+  const categories = [
+    { name: "", label: "All students" },
+    ...T.data.assignments.map((assignment) => ({ name: assignment.name, label: assignment.name })),
+  ];
+  $("#statistics-selection").replaceChildren(...categories.map((category) => h("button", {
+    type: "button",
+    class: category.name === selected ? "statistics-category active" : "statistics-category",
+    "data-category": category.name,
+    "aria-pressed": category.name === selected ? "true" : "false",
+    onclick: () => { T.selected = category.name; renderStatistics(); },
+  }, category.label)));
   const assignment = T.data.assignments.find((item) => item.name === selected);
   const points = assignment
     ? T.data.submissions.filter((submission) => submission.assignment === selected)
@@ -735,8 +740,6 @@ function renderStatistics() {
   svg.setAttribute("viewBox", `0 0 ${width} ${axisY + 55}`);
   host.replaceChildren(h("div", { class: "chart-scroll" }, svg), tooltip);
 }
-
-$("#statistics-selection").addEventListener("change", () => T.data && renderStatistics());
 
 async function openReport(student, submissionId = null) {
   const sid = encodeURIComponent(student.id);

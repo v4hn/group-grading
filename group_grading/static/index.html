@@ -83,11 +83,12 @@
     </section>
 
     <section id="tab-statistics" class="tab" hidden>
-      <div class="toolbar">
-        <label>Distribution <select id="statistics-selection"></select></label>
+      <div class="statistics-header">
+        <h2>Score distribution</h2>
         <span id="statistics-count" class="hint"></span>
       </div>
-      <div id="statistics-chart" aria-live="polite"></div>
+      <div id="statistics-selection" class="statistics-categories" role="group" aria-label="Statistics category"></div>
+      <div id="statistics-chart" class="statistics-chart panel" aria-live="polite"></div>
     </section>
   </main>
 

@@ -34,6 +34,13 @@ label.inline { display: inline-flex; gap: 6px; align-items: center; }
 .warn { color: var(--warn); font-size: 13px; margin: 4px 0 0; min-height: 1em; }
 .actions { margin-top: 14px; display: flex; gap: 8px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 12px; }
+.statistics-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.statistics-header h2 { margin: 0; }
+.statistics-header .hint { margin: 0; }
+.statistics-categories { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.statistics-category { min-width: 88px; }
+.statistics-category.active, .statistics-category.active:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.statistics-chart { min-height: 120px; padding: 14px; }
 
 .student-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: 4px; }
 .student-list li { padding: 5px 8px; cursor: grab; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
@@ -75,6 +82,7 @@ table.data td.group-hover:not(.selected-for-grading), table.data tr:hover td.gro
 .chart-point { fill: var(--warn); stroke: var(--surface); stroke-width: 1; cursor: pointer; }
 .chart-point:hover, .chart-point:focus { stroke: var(--text); stroke-width: 2; outline: none; }
 .chart-tooltip { position: fixed; z-index: 20; max-width: min(320px, 90vw); padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); box-shadow: 0 2px 8px #0003; pointer-events: none; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .statistics-category { flex: 1 1 auto; } }
 
 .task-card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; margin-bottom: 12px; }
 .task-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }

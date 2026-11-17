@@ -63,10 +63,20 @@ const data = {
   submissions: [{ id: "A1-001", assignment: "A1", points: 12 }],
 };
 
+function selectCategory(app, name) {
+  const categories = app.element("#statistics-selection");
+  if (!categories.children.length) app.render();
+  categories.children
+    .find((button) => button.attributes["data-category"] === name)
+    .listeners.click();
+}
+
 test("student distribution stacks equal scores and shows names on hover and focus", () => {
   const app = setup(data);
   app.render();
   const host = app.element("#statistics-chart");
+  assert.equal(app.element("#statistics-selection").children.length, 3);
+  assert.equal(app.element("#statistics-selection").children[0].attributes["aria-pressed"], "true");
   const svg = host.children[0].children[0];
   const circles = svg.children.filter((child) => child.tag === "circle");
   assert.equal(app.element("#statistics-count").textContent, "3 students");
@@ -83,7 +93,7 @@ test("student distribution stacks equal scores and shows names on hover and focu
 
 test("assignment distribution uses submission scores, includes bonus points and handles empty data", () => {
   const app = setup(data);
-  app.element("#statistics-selection").value = "A1";
+  selectCategory(app, "A1");
   app.render();
   const host = app.element("#statistics-chart");
   const svg = host.children[0].children[0];
@@ -94,15 +104,14 @@ test("assignment distribution uses submission scores, includes bonus points and 
   circle.listeners.mouseenter();
   assert.equal(host.children[1].textContent, "A1-001: 12 points");
 
-  app.element("#statistics-selection").value = "A2";
-  app.render();
+  selectCategory(app, "A2");
   assert.equal(host.children[0].children[0], "No graded submissions yet.");
 });
 
 test("clicking statistic points opens grading or a filtered student overview", () => {
   const assignmentApp = setup(data);
   vm.runInContext("openGrading = (id) => { clickedSubmission = id; }", assignmentApp.context);
-  assignmentApp.element("#statistics-selection").value = "A1";
+  selectCategory(assignmentApp, "A1");
   assignmentApp.render();
   const assignmentSvg = assignmentApp.element("#statistics-chart").children[0].children[0];
   assignmentSvg.children.find((child) => child.tag === "circle").listeners.click();
