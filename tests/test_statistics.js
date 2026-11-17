@@ -49,7 +49,7 @@ function setup(data) {
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../group_grading/static/app.js"), "utf8"), context);
   vm.runInContext("T.data = data", context);
-  return { element, render: () => vm.runInContext("renderStatistics()", context) };
+  return { element, context, render: () => vm.runInContext("renderStatistics()", context) };
 }
 
 const data = {
@@ -97,4 +97,22 @@ test("assignment distribution uses submission scores, includes bonus points and 
   app.element("#statistics-selection").value = "A2";
   app.render();
   assert.equal(host.children[0].children[0], "No graded submissions yet.");
+});
+
+test("clicking statistic points opens grading or a filtered student overview", () => {
+  const assignmentApp = setup(data);
+  vm.runInContext("openGrading = (id) => { clickedSubmission = id; }", assignmentApp.context);
+  assignmentApp.element("#statistics-selection").value = "A1";
+  assignmentApp.render();
+  const assignmentSvg = assignmentApp.element("#statistics-chart").children[0].children[0];
+  assignmentSvg.children.find((child) => child.tag === "circle").listeners.click();
+  assert.equal(vm.runInContext("clickedSubmission", assignmentApp.context), "A1-001");
+
+  const studentApp = setup(data);
+  vm.runInContext("showTab = (name) => { openedTab = name; }", studentApp.context);
+  studentApp.render();
+  const studentSvg = studentApp.element("#statistics-chart").children[0].children[0];
+  studentSvg.children.find((child) => child.tag === "circle").listeners.click();
+  assert.equal(studentApp.element("#overview-filter").value, "Clara Jones");
+  assert.equal(vm.runInContext("openedTab", studentApp.context), "overview");
 });

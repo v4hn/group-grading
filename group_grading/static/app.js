@@ -646,8 +646,8 @@ function renderStatistics() {
   const assignment = T.data.assignments.find((item) => item.name === selected);
   const points = assignment
     ? T.data.submissions.filter((submission) => submission.assignment === selected)
-      .map((submission) => ({ value: submission.points, label: submission.id }))
-    : T.data.rows.map((row) => ({ value: row.total, label: `${fullName(row.student)} (${row.student.id})` }));
+      .map((submission) => ({ value: submission.points, label: submission.id, submissionId: submission.id }))
+    : T.data.rows.map((row) => ({ value: row.total, label: `${fullName(row.student)} (${row.student.id})`, student: row.student }));
   const subject = assignment ? "submission" : "student";
   $("#statistics-count").textContent = `${points.length} ${subject}${points.length === 1 ? "" : "s"}`;
   const host = $("#statistics-chart");
@@ -705,11 +705,24 @@ function renderStatistics() {
     const x = left + point.value / maximum * plotWidth;
     let lane = lanes.findIndex((lastX) => x - lastX >= 10);
     if (lane === -1) { lane = lanes.length; lanes.push(x); } else lanes[lane] = x;
-    const circle = node("circle", { cx: x, cy: stripTop + lane * 10, r: 4, class: "chart-point", tabindex: 0, "aria-label": `${point.label}: ${point.value} points` });
+    const circle = node("circle", { cx: x, cy: stripTop + lane * 10, r: 4, class: "chart-point", tabindex: 0, role: "button", "aria-label": `${point.label}: ${point.value} points` });
+    const activate = () => {
+      if (assignment) guard(() => openGrading(point.submissionId))();
+      else {
+        $("#overview-filter").value = fullName(point.student);
+        showTab("overview");
+      }
+    };
     circle.addEventListener("mouseenter", () => showTooltip(point, circle));
     circle.addEventListener("mouseleave", () => { tooltip.hidden = true; });
     circle.addEventListener("focus", () => showTooltip(point, circle));
     circle.addEventListener("blur", () => { tooltip.hidden = true; });
+    circle.addEventListener("click", activate);
+    circle.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      activate();
+    });
   }
   const axisY = stripTop + Math.max(1, lanes.length) * 10 + 12;
   node("line", { x1: left, x2: width - right, y1: axisY, y2: axisY, class: "chart-axis" });
