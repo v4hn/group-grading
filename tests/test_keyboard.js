@@ -45,6 +45,12 @@ function setup() {
     element,
     get focused() { return focused; },
     showTab(name) { context.showTab(name); },
+    matchesStudents(query, students) {
+      context.students = students;
+      vm.runInNewContext("S.students = students", context);
+      element("#student-search").value = query;
+      return vm.runInNewContext("matchingStudents().map((student) => student.id).join(',')", context);
+    },
     keydown(key, options = {}) {
       const { editable = "", ...props } = options;
       const event = {
@@ -101,4 +107,15 @@ test("the shortcut is inactive outside submissions and while the report is open"
   dialog.element("#report-dialog").open = true;
   dialog.keydown("a");
   assert.equal(dialog.focused, null);
+});
+
+test("student search matches each partial query word independently", () => {
+  const app = setup();
+  const students = [
+    { id: "1001", first_name: "Anna", name: "Miller" },
+    { id: "1002", first_name: "Ben", name: "Smith" },
+  ];
+  assert.equal(app.matchesStudents("mille ann", students), "1001");
+  assert.equal(app.matchesStudents("ben smith extra", students), "");
+  assert.equal(app.matchesStudents("1002", students), "1002");
 });

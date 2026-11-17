@@ -181,7 +181,11 @@ function renderForm() {
 
 function matchingStudents() {
   const q = $("#student-search").value.trim().toLowerCase();
-  return S.students.filter((s) => !q || `${fullName(s)} ${s.name} ${s.id}`.toLowerCase().includes(q));
+  const terms = q.split(/\s+/).filter(Boolean);
+  return S.students.filter((s) => {
+    const searchable = `${fullName(s)} ${s.name} ${s.id}`.toLowerCase();
+    return terms.every((term) => searchable.includes(term));
+  });
 }
 
 function renderStudentList() {
