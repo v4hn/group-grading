@@ -79,8 +79,13 @@ test("student distribution stacks equal scores and shows names on hover and focu
   assert.equal(app.element("#statistics-selection").children[0].attributes["aria-pressed"], "true");
   const svg = host.children[0].children[0];
   const circles = svg.children.filter((child) => child.tag === "circle");
+  const labels = svg.children.filter((child) => child.tag === "text").map((child) => child.textContent);
   assert.equal(app.element("#statistics-count").textContent, "3 students");
   assert.equal(circles.length, 3);
+  assert.ok(svg.children.some((child) => child.tag === "path" && child.attributes.class === "chart-density"));
+  assert.ok(svg.children.some((child) => child.tag === "path" && child.attributes.class === "chart-density-area" && child.attributes.d.endsWith("Z")));
+  assert.deepEqual(labels.filter((label) => /^\d+%$/.test(label)), Array.from({ length: 21 }, (_, index) => `${index * 5}%`));
+  assert.ok(!svg.children.some((child) => child.tag === "rect"));
   assert.notEqual(circles[1].attributes.cy, circles[2].attributes.cy);
   circles[1].listeners.mouseenter();
   assert.equal(host.children[1].textContent, "Anna Miller (1): 15 points");
@@ -101,6 +106,8 @@ test("assignment distribution uses submission scores, includes bonus points and 
   assert.equal(app.element("#statistics-count").textContent, "1 submission");
   assert.equal(circle.attributes["aria-label"], "A1-001: 12 points");
   assert.equal(circle.attributes.cx, "876");
+  const tickLabels = svg.children.filter((child) => child.tag === "text").map((child) => child.textContent).filter((label) => /^\d+%$/.test(label));
+  assert.deepEqual(tickLabels, Array.from({ length: 25 }, (_, index) => `${index * 5}%`));
   circle.listeners.mouseenter();
   assert.equal(host.children[1].textContent, "A1-001: 12 points");
 

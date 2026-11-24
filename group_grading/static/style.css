@@ -78,7 +78,8 @@ table.data td.group-hover:not(.selected-for-grading), table.data tr:hover td.gro
 .chart-grid { stroke: var(--line); stroke-width: 1; }
 .chart-axis { stroke: var(--muted); stroke-width: 1; }
 .chart-label { fill: var(--muted); font-size: 13px; }
-.chart-bar { fill: var(--accent); opacity: .7; }
+.chart-density-area { fill: var(--accent); opacity: .16; }
+.chart-density { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .chart-point { fill: var(--warn); stroke: var(--surface); stroke-width: 1; cursor: pointer; }
 .chart-point.incomplete { fill: var(--muted); opacity: .22; }
 .chart-point:hover, .chart-point:focus { stroke: var(--text); stroke-width: 2; outline: none; }
