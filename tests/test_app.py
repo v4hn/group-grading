@@ -130,6 +130,8 @@ def test_overview_uses_overrides(client):
     rows = {r["student"]["id"]: r for r in client.get("/api/overview").json()["rows"]}
     assert rows["1"]["assignments"]["a1"]["points"] == 13
     assert rows["2"]["assignments"]["a1"]["points"] == 11
+    assert rows["1"]["assignments"]["a1"]["group"] == ["1", "2"]
+    assert rows["2"]["assignments"]["a1"]["group"] == ["1", "2"]
     assert rows["2"]["percent"] == pytest.approx(31.4)
     assert rows["3"]["assignments"] == {} and rows["3"]["percent"] == 0 and rows["3"]["max"] == 35
 
@@ -167,11 +169,12 @@ def test_ungraded_submission_has_no_points(client):
 
 
 def test_duplicate_assignment_latest_wins(client):
-    first = make_sub(client, students=("1",))
-    second = make_sub(client, students=("1",))
+    first = make_sub(client, students=("1", "2"))
+    second = make_sub(client, students=("1", "3"))
     client.put(f"/api/submissions/{second['id']}/grades", json={"grades": {"T1": {"points": 3}}})
     cell = next(r for r in client.get("/api/overview").json()["rows"] if r["student"]["id"] == "1")["assignments"]["a1"]
     assert cell["submission_id"] == second["id"] and cell["duplicates"] == [first["id"]]
+    assert cell["group"] == ["1", "3"]
 
 
 def test_report_and_csv(client):

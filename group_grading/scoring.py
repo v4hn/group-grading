@@ -128,6 +128,7 @@ def overview(course: Course) -> dict[str, Any]:
                 "max": r["max"],
                 "percent": round(100 * r["total"] / r["max"], 1) if r["graded"] and r["max"] else None,
                 "duplicates": r["duplicates"],
+                "group": r["group"],
             }
             for a, r in per_assignment.items()
         }

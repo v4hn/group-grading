@@ -557,6 +557,7 @@ function highlightOverviewGroup(submissionId, active) {
 
 function renderOverview() {
   const { assignments, rows } = O.data;
+  const studentsById = Object.fromEntries(rows.map((row) => [row.student.id, row.student]));
   const q = $("#overview-filter").value.trim().toLowerCase();
   const terms = q.split(/\s+/).filter(Boolean);
   const selectedId = G.selectedId;
@@ -590,9 +591,10 @@ function renderOverview() {
       if (!c) return h("td", { class: "missing" }, "–");
       const label = c.points === null ? "ungraded" : `${c.points} / ${c.max}`;
       const warn = c.duplicates.length ? ` ⚠ also in ${c.duplicates.join(", ")}` : "";
+      const members = c.group.map((id) => studentsById[id] ? fullName(studentsById[id]) : id).join(", ");
       return h("td", {
         class: c.submission_id === selectedId ? "num selected-for-grading" : "num",
-        title: c.submission_id + warn,
+        title: `${c.submission_id}${warn}\nGroup: ${members}`,
         "data-submission-id": c.submission_id,
         "data-duplicate-ids": c.duplicates.join(","),
         onmouseenter: () => highlightOverviewGroup(c.submission_id, true),
