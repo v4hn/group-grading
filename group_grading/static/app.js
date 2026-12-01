@@ -675,9 +675,7 @@ function renderStatistics() {
   const maximum = Math.max(assignment ? assignment.max : T.data.max, 1);
   const domain = Math.ceil(Math.max(1, ...points.map((point) => point.value / maximum)) * 20) / 20;
   const scores = points.map((point) => point.value / maximum);
-  const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
-  const standardDeviation = Math.sqrt(scores.reduce((sum, score) => sum + (score - mean) ** 2, 0) / scores.length);
-  const bandwidth = Math.max(0.025, 1.06 * standardDeviation * scores.length ** -0.2);
+  const bandwidth = 0.04;
   const densityAt = (score) => scores.reduce((sum, value) => {
     const kernel = (distance) => Math.exp(-0.5 * (distance / bandwidth) ** 2);
     return sum + kernel(score - value) + kernel(score + value) + kernel(score - (2 * domain - value));
