@@ -60,7 +60,7 @@ const data = {
     { student: { id: "2", first_name: "Ben", name: "Smith" }, total: 15, complete: true },
     { student: { id: "3", first_name: "Clara", name: "Jones" }, total: 0, complete: false },
   ],
-  submissions: [{ id: "A1-001", assignment: "A1", points: 12, complete: true }],
+  submissions: [{ id: "A1-001", assignment: "A1", points: 12, complete: true, group: ["1", "2"] }],
 };
 
 function selectCategory(app, name) {
@@ -88,12 +88,12 @@ test("student distribution stacks equal scores and shows names on hover and focu
   assert.ok(!svg.children.some((child) => child.tag === "rect"));
   assert.notEqual(circles[1].attributes.cy, circles[2].attributes.cy);
   circles[1].listeners.mouseenter();
-  assert.equal(host.children[1].textContent, "Anna Miller (1): 15 points");
+  assert.equal(host.children[1].textContent, "Anna Miller (1):\n15 points");
   assert.equal(host.children[1].hidden, false);
   circles[1].listeners.mouseleave();
   assert.equal(host.children[1].hidden, true);
   circles[2].listeners.focus();
-  assert.equal(host.children[1].textContent, "Ben Smith (2): 15 points");
+  assert.equal(host.children[1].textContent, "Ben Smith (2):\n15 points");
 });
 
 test("assignment distribution uses submission scores, includes bonus points and handles empty data", () => {
@@ -104,12 +104,16 @@ test("assignment distribution uses submission scores, includes bonus points and 
   const svg = host.children[0].children[0];
   const circle = svg.children.find((child) => child.tag === "circle");
   assert.equal(app.element("#statistics-count").textContent, "1 submission");
-  assert.equal(circle.attributes["aria-label"], "A1-001: 12 points");
+  assert.equal(circle.attributes["aria-label"], "A1-001: 12 points (Group: Anna Miller, Ben Smith)");
   assert.equal(circle.attributes.cx, "876");
   const tickLabels = svg.children.filter((child) => child.tag === "text").map((child) => child.textContent).filter((label) => /^\d+%$/.test(label));
   assert.deepEqual(tickLabels, Array.from({ length: 25 }, (_, index) => `${index * 5}%`));
   circle.listeners.mouseenter();
-  assert.equal(host.children[1].textContent, "A1-001: 12 points");
+  assert.equal(host.children[1].textContent, "A1-001:\n12 points (Group: Anna Miller, Ben Smith)");
+  circle.listeners.mouseleave();
+  assert.equal(host.children[1].hidden, true);
+  circle.listeners.focus();
+  assert.equal(host.children[1].textContent, "A1-001:\n12 points (Group: Anna Miller, Ben Smith)");
 
   selectCategory(app, "A2");
   assert.equal(host.children[0].children[0], "No submissions yet.");
@@ -120,7 +124,7 @@ test("incomplete submissions remain in the plot and incomplete dots are faint", 
     ...data,
     submissions: [
       ...data.submissions,
-      { id: "A1-002", assignment: "A1", points: 0, complete: false },
+      { id: "A1-002", assignment: "A1", points: 0, complete: false, group: ["3", "unknown"] },
     ],
   });
   selectCategory(app, "A1");
@@ -128,6 +132,9 @@ test("incomplete submissions remain in the plot and incomplete dots are faint", 
   assert.equal(app.element("#statistics-count").textContent, "2 submissions");
   assert.equal(circles.length, 2);
   assert.equal(circles.find((circle) => circle.attributes["aria-label"].startsWith("A1-002:")).attributes.class, "chart-point incomplete");
+  const incomplete = circles.find((circle) => circle.attributes["aria-label"].startsWith("A1-002:"));
+  incomplete.listeners.mouseenter();
+  assert.equal(app.element("#statistics-chart").children[1].textContent, "A1-002:\n0 points (Group: Clara Jones, unknown)");
 
   const studentApp = setup(data);
   studentApp.render();

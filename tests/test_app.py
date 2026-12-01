@@ -149,9 +149,9 @@ def test_statistics_uses_weighted_group_scores_and_student_totals(client, course
     data = client.get("/api/statistics").json()
     assert data["max"] == 45
     assert data["submissions"] == [
-        {"id": sub["id"], "assignment": "a1", "points": 23, "complete": True},
-        {"id": zero["id"], "assignment": "a1", "points": 0, "complete": False},
-        {"id": untouched["id"], "assignment": "a1", "points": 0, "complete": False},
+        {"id": sub["id"], "assignment": "a1", "points": 23, "complete": True, "group": ["1", "2"]},
+        {"id": zero["id"], "assignment": "a1", "points": 0, "complete": False, "group": ["3"]},
+        {"id": untouched["id"], "assignment": "a1", "points": 0, "complete": False, "group": ["4"]},
     ]
     rows = {row["student"]["id"]: row for row in data["rows"]}
     assert rows["1"]["total"] == 23
@@ -175,6 +175,10 @@ def test_duplicate_assignment_latest_wins(client):
     cell = next(r for r in client.get("/api/overview").json()["rows"] if r["student"]["id"] == "1")["assignments"]["a1"]
     assert cell["submission_id"] == second["id"] and cell["duplicates"] == [first["id"]]
     assert cell["group"] == ["1", "3"]
+    submissions = client.get("/api/statistics").json()["submissions"]
+    assert [(sub["id"], sub["group"]) for sub in submissions] == [
+        (first["id"], ["1", "2"]), (second["id"], ["1", "3"])
+    ]
 
 
 def test_report_and_csv(client):

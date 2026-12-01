@@ -93,7 +93,8 @@ def statistics(course: Course) -> dict[str, Any]:
         )
         complete = bool(assignment_tasks) and all(task["points"] is not None for task in result["tasks"])
         data["submissions"].append({
-            "id": submission["id"], "assignment": assignment, "points": result["total"], "complete": complete
+            "id": submission["id"], "assignment": assignment, "points": result["total"],
+            "complete": complete, "group": result["group"],
         })
     for row in data["rows"]:
         student_id = row["student"]["id"]

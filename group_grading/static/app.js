@@ -49,6 +49,8 @@ const guard = (fn) => async (...args) => {
 const S = { students: [], studentById: {}, tasks: {}, submissions: [] };
 const fullName = (s) => `${s.first_name} ${s.name}`.trim();
 const nameOf = (id) => (S.studentById[id] ? fullName(S.studentById[id]) : id);
+const studentsByIdFromRows = (rows) => Object.fromEntries(rows.map((row) => [row.student.id, row.student]));
+const groupNames = (group, studentsById) => group.map((id) => studentsById[id] ? fullName(studentsById[id]) : id).join(", ");
 const fileUrl = (sid, name) => `/api/submissions/${encodeURIComponent(sid)}/files/${encodeURIComponent(name)}`;
 const renderMd = (text) => DOMPurify.sanitize(marked.parse(text || ""));
 
@@ -557,7 +559,7 @@ function highlightOverviewGroup(submissionId, active) {
 
 function renderOverview() {
   const { assignments, rows } = O.data;
-  const studentsById = Object.fromEntries(rows.map((row) => [row.student.id, row.student]));
+  const studentsById = studentsByIdFromRows(rows);
   const q = $("#overview-filter").value.trim().toLowerCase();
   const terms = q.split(/\s+/).filter(Boolean);
   const selectedId = G.selectedId;
@@ -591,7 +593,7 @@ function renderOverview() {
       if (!c) return h("td", { class: "missing" }, "–");
       const label = c.points === null ? "ungraded" : `${c.points} / ${c.max}`;
       const warn = c.duplicates.length ? ` ⚠ also in ${c.duplicates.join(", ")}` : "";
-      const members = c.group.map((id) => studentsById[id] ? fullName(studentsById[id]) : id).join(", ");
+      const members = groupNames(c.group, studentsById);
       return h("td", {
         class: c.submission_id === selectedId ? "num selected-for-grading" : "num",
         title: `${c.submission_id}${warn}\nGroup: ${members}`,
@@ -655,9 +657,10 @@ function renderStatistics() {
     onclick: () => { T.selected = category.name; renderStatistics(); },
   }, category.label)));
   const assignment = T.data.assignments.find((item) => item.name === selected);
+  const studentsById = studentsByIdFromRows(T.data.rows);
   const points = assignment
     ? T.data.submissions.filter((submission) => submission.assignment === selected)
-      .map((submission) => ({ value: submission.points, complete: submission.complete, label: submission.id, submissionId: submission.id }))
+      .map((submission) => ({ value: submission.points, complete: submission.complete, label: submission.id, submissionId: submission.id, members: groupNames(submission.group, studentsById) }))
     : T.data.rows.map((row) => ({ value: row.total, complete: row.complete, label: `${fullName(row.student)} (${row.student.id})`, student: row.student }));
   const subject = assignment ? "submission" : "student";
   $("#statistics-count").textContent = `${points.length} ${subject}${points.length === 1 ? "" : "s"}`;
@@ -709,8 +712,9 @@ function renderStatistics() {
   const lanes = [];
   const stripTop = bottom + 28;
   const tooltip = h("div", { class: "chart-tooltip", hidden: true, role: "tooltip" });
+  const pointDescription = (point) => `${point.label}\n${point.value} points${assignment ? `\n${point.members}` : ""}`;
   const showTooltip = (point, circle) => {
-    tooltip.textContent = `${point.label}: ${point.value} points`;
+    tooltip.textContent = pointDescription(point);
     tooltip.hidden = false;
     const bounds = circle.getBoundingClientRect();
     tooltip.style.left = `${Math.max(8, Math.min(window.innerWidth - tooltip.offsetWidth - 8, bounds.left + bounds.width / 2 - tooltip.offsetWidth / 2))}px`;
@@ -720,7 +724,7 @@ function renderStatistics() {
     const x = left + point.value / maximum / domain * plotWidth;
     let lane = lanes.findIndex((lastX) => x - lastX >= 10);
     if (lane === -1) { lane = lanes.length; lanes.push(x); } else lanes[lane] = x;
-    const circle = node("circle", { cx: x, cy: stripTop + lane * 10, r: 4, class: point.complete ? "chart-point" : "chart-point incomplete", tabindex: 0, role: "button", "aria-label": `${point.label}: ${point.value} points` });
+    const circle = node("circle", { cx: x, cy: stripTop + lane * 10, r: 4, class: point.complete ? "chart-point" : "chart-point incomplete", tabindex: 0, role: "button", "aria-label": pointDescription(point) });
     const activate = () => {
       if (assignment) guard(() => openGrading(point.submissionId))();
       else {
